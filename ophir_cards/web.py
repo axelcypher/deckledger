@@ -14,6 +14,8 @@ from flask.json.provider import DefaultJSONProvider
 from flask.sessions import SecureCookieSessionInterface
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from secret_files import secret
+
 from . import migrations, search
 from .config import DB_PATH, ROOT
 
@@ -62,7 +64,7 @@ class OrjsonProvider(DefaultJSONProvider):
 app = OphirCards("ophir_cards", root_path=str(ROOT))
 app.json = OrjsonProvider(app)
 DEVELOPMENT_SECRET_KEY = "ophir-cards-local-development-key"
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", DEVELOPMENT_SECRET_KEY)
+app.config["SECRET_KEY"] = secret("SECRET_KEY", DEVELOPMENT_SECRET_KEY)
 if os.environ.get("TRUST_PROXY_HEADERS", "").lower() in ("1", "true", "yes"):
     # Opt-in only (never trust X-Forwarded-* from directly-exposed traffic, where a client could
     # spoof them) -- needed behind a TLS-terminating reverse proxy so url_for(_external=True) in

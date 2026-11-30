@@ -70,6 +70,7 @@ The first start creates the database in the `deckledger_data` volume and imports
 | `EBAY_MARKETPLACE` | env | `EBAY_DE`, `EBAY_AT`, `EBAY_FR`, `EBAY_IT`, `EBAY_ES`, `EBAY_GB` or `EBAY_US` | `EBAY_DE` | no |
 | `EBAY_DELETION_ENDPOINT` | env | Full URL of the account-deletion endpoint when the public host differs from the admin page's host | `https://<host>/ebay/account-deletion` | no |
 | `EBAY_VERIFICATION_TOKEN` | env | Replaces the generated verification token for account-deletion notices | generated | no |
+| `<NAME>_FILE` | env | Every secret above (`SECRET_KEY`, `OAUTH_CLIENT_SECRET`, `EBAY_CLIENT_SECRET`, `EBAY_VERIFICATION_TOKEN`) can come from a file instead, e.g. `SECRET_KEY_FILE=/run/secrets/secret_key`. A non-empty `<NAME>` wins, an empty file counts as unset, an unreadable file stops the start | none | no |
 | SSO settings | **Admin → Single Sign-On** or `oauth.json` | See below | off | no |
 
 ### Serving under a path

@@ -10,6 +10,7 @@ from flask import redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from catalog_provider_contract import slug
+from secret_files import secret
 from oauth_client import OAuthConfigError, build_authorization_request, exchange_code, extract_identity, fetch_userinfo, id_token_claims
 
 from .config import OAUTH_CONFIG_DEFAULTS, OAUTH_CONFIG_PATH, OAUTH_ENVIRONMENT, OAUTH_PROVIDER_KEY, jload, now_iso
@@ -20,9 +21,9 @@ from .shared_auth import next_target, signs_in_elsewhere, start_page, to_auth_pa
 
 def oauth_environment():
     """The client credentials and discovery URL the environment supplies, once OAUTH_CLIENT_ID is
-    set; {} otherwise. A value a secrets template rendered for a key missing in Vault ("<no value>")
+    set; {} otherwise. Each may come as a file, too (OAUTH_CLIENT_SECRET_FILE, see secret_files.py). A value a secrets template rendered for a key missing in Vault ("<no value>")
     counts as unset."""
-    values = {field: os.environ.get(name, "").strip() for field, name in OAUTH_ENVIRONMENT.items()}
+    values = {field: secret(name).strip() for field, name in OAUTH_ENVIRONMENT.items()}
     values = {field: value for field, value in values.items() if value and value != "<no value>"}
     return values if values.get("client_id") else {}
 

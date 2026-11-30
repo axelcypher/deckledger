@@ -40,6 +40,7 @@ import requests
 from flask import g, jsonify, redirect, request, session, url_for
 
 import sheet_render
+from secret_files import secret
 
 from . import search
 from .config import jload, now_iso
@@ -188,7 +189,7 @@ def ebay_config(connection):
     the admin UI), else from app_settings."""
     if os.environ.get("EBAY_CLIENT_ID"):
         config = {
-            "client_id": os.environ.get("EBAY_CLIENT_ID", ""), "client_secret": os.environ.get("EBAY_CLIENT_SECRET", ""),
+            "client_id": os.environ.get("EBAY_CLIENT_ID", ""), "client_secret": secret("EBAY_CLIENT_SECRET"),
             "ru_name": os.environ.get("EBAY_RU_NAME", ""), "environment": os.environ.get("EBAY_ENVIRONMENT", "production"),
             "marketplace": os.environ.get("EBAY_MARKETPLACE", "EBAY_DE"), "source": "environment",
         }
@@ -493,10 +494,12 @@ def admin_save_ebay():
 # acknowledged.
 
 def deletion_token(connection):
-    """The verification token entered in the developer portal: EBAY_VERIFICATION_TOKEN, else one
+    """The verification token entered in the developer portal: EBAY_VERIFICATION_TOKEN (or
+    EBAY_VERIFICATION_TOKEN_FILE), else one
     made up once (64 characters of the alphabet eBay allows)."""
-    if os.environ.get("EBAY_VERIFICATION_TOKEN"):
-        return os.environ["EBAY_VERIFICATION_TOKEN"]
+    token = secret("EBAY_VERIFICATION_TOKEN")
+    if token:
+        return token
     row = connection.execute("SELECT value FROM app_settings WHERE key=?", (DELETION_TOKEN_KEY,)).fetchone()
     if row:
         return row[0]
