@@ -23,7 +23,7 @@ ONE_PIECE_DON_JP_PDF = "https://asia-en.onepiece-cardgame.com/pdf/don-cardlist.p
 ONE_PIECE_EN_PRODUCTS = "https://en.onepiece-cardgame.com/products/"
 # DATABASE_PATH is the same env var app.py/price_sync.py resolve independently
 # -- this file must stay importable with zero dependency on the rest of the app.
-DB_PATH = os.environ.get("DATABASE_PATH", "/data/deckledger.db")
+DB_PATH = os.environ.get("DATABASE_PATH", "/data/ophir-cards.db")
 CARD_IMAGE_CACHE = Path(DB_PATH).parent / "card-images"
 
 

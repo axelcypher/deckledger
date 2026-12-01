@@ -32,7 +32,7 @@ Every provider exposes one function, `fetch_catalog() -> dict`, returning `{sets
   - EN: TCGJSON's `one-piece.full.json.gz` asset of the latest release of GitHub repo `HanClinto/tcgjson`, resolved through `https://api.github.com/repos/HanClinto/tcgjson/releases/latest`. Products with rarity `DON!!` and at least one image become `one-piece-print-don-<productId>-en` with an empty collector number (`unprintedCollectorNumber`), one variant per `foilings` entry, in the set matching the TCGJSON set abbreviation if the catalogue has it, else the fallback set `one-piece-don` ("DON!! Cards").
   - JP: Bandai's PDF `https://asia-en.onepiece-cardgame.com/pdf/don-cardlist.pdf`, read with pypdf. Each embedded image is one DON!! card (`one-piece-print-don-jp-<NNN>`, from the image object number), its set from the product code printed below it. The image is written as JPEG to `<dirname(DATABASE_PATH)>/card-images/<variant id>.img` plus `.mime`; the variant has no `imageUrl`.
   - Fewer than 350 DON!! variants in total, or fewer than 200 JP images, raises.
-- Knob: env `DATABASE_PATH` (default `/data/deckledger.db`) only to locate that image cache.
+- Knob: env `DATABASE_PATH` (default `/data/ophir-cards.db`) only to locate that image cache.
 
 ### providers/hololive.py
 

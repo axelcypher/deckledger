@@ -8,7 +8,9 @@ from pathlib import Path
 
 # The repository root: templates, static files, providers and the sync scripts live there.
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "deckledger.db"))
+DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "ophir-cards.db"))
+# The database file's name until December 2026 (DeckLedger); adopt_legacy_database() renames it.
+LEGACY_DB_NAME = "deckledger.db"
 IMAGE_CACHE = Path(os.path.dirname(DB_PATH)) / "card-images"
 IMAGE_SOURCE_CACHE = Path(os.path.dirname(DB_PATH)) / "card-image-sources"
 IMAGE_THUMB_CACHE = Path(os.path.dirname(DB_PATH)) / "card-thumbnails"

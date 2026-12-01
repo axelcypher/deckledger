@@ -12,10 +12,12 @@ const SHELL_CACHE = `ophir-cards-shell-${CACHE_VERSION}`;
 const API_CACHE = `ophir-cards-api-${CACHE_VERSION}`;
 const IMAGE_CACHE = `ophir-cards-images-${CACHE_VERSION}`;
 // What the user saved for offline use on purpose (static/js/offline.js). Written by the page,
-// only read here, never trimmed, and kept across changes of CACHE_VERSION. It keeps the app's old
-// name (DeckLedger) so the rename to Ophir Cards did not throw away what users had saved.
-const SAVED_CACHE = 'deckledger-offline-v1';
-const KNOWN_CACHES = [SHELL_CACHE, API_CACHE, IMAGE_CACHE, SAVED_CACHE];
+// only read here, never trimmed, and kept across changes of CACHE_VERSION. Until December 2026 it
+// had the app's old name (DeckLedger); the page moves such a save over to the new name, and until
+// it has, the old one is read as well.
+const SAVED_CACHE = 'ophir-cards-offline-v1';
+const LEGACY_SAVED_CACHE = 'deckledger-offline-v1';
+const KNOWN_CACHES = [SHELL_CACHE, API_CACHE, IMAGE_CACHE, SAVED_CACHE, LEGACY_SAVED_CACHE];
 // This app's caches under any version, including the names it used before (DeckLedger, and plain
 // "ophir-" before a second Ophir app could share the host).
 const OWN_CACHE = /^(?:ophir-cards|ophir|deckledger)-(?:shell|api|images)-/;
@@ -78,8 +80,11 @@ function isApiRequest(url) {
 }
 
 async function saved(request) {
-  const cache = await caches.open(SAVED_CACHE);
-  return cache.match(request, { ignoreVary: true });
+  const hit = await (await caches.open(SAVED_CACHE)).match(request, { ignoreVary: true });
+  if (hit) return hit;
+  // Opening the old cache would create it, so it is only read while it is still there.
+  if (!(await caches.keys()).includes(LEGACY_SAVED_CACHE)) return undefined;
+  return (await caches.open(LEGACY_SAVED_CACHE)).match(request, { ignoreVary: true });
 }
 
 // The full-size image of a card that was saved without the large images: its thumbnail is

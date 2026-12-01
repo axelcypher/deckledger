@@ -4,12 +4,13 @@ is defined by the migrations in ophir_cards/migrations."""
 import json
 import os
 import sqlite3
+from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
 from catalog_provider_contract import digest
 
-from .config import DB_PATH, ROOT, now_iso
+from .config import DB_PATH, LEGACY_DB_NAME, ROOT, now_iso
 from .games import GAMES
 from .migrations import migrate
 
@@ -115,11 +116,32 @@ def ensure_user_lists(connection, user_id=None):
       SELECT u.id,g.id,'Merkliste',1,? FROM users u CROSS JOIN games g {scope}""", (stamp, *args))
 
 
+def adopt_legacy_database(path=None):
+    """Renames a database left under the app's old file name (deckledger.db, until December 2026)
+    to the configured one, with its WAL files and pre-migration copies, when the configured file
+    does not exist yet and the old one sits in the same folder. Runs before the first connection,
+    in the entrypoint's single `import app`, so nothing has either file open."""
+    target = Path(path or DB_PATH)
+    legacy = target.with_name(LEGACY_DB_NAME)
+    if target.name == LEGACY_DB_NAME or target.exists() or not legacy.exists():
+        return False
+    # The -wal file can hold committed changes not yet in the main file: it moves with it, first,
+    # so a database never appears under the new name without its log.
+    for suffix in ("-wal", "-shm"):
+        if legacy.with_name(legacy.name + suffix).exists():
+            os.replace(legacy.with_name(legacy.name + suffix), target.with_name(target.name + suffix))
+    for copy in legacy.parent.glob(f"{legacy.name}.before-migration-[0-9][0-9][0-9][0-9]"):
+        os.replace(copy, target.with_name(target.name + copy.name[len(legacy.name):]))
+    os.replace(legacy, target)
+    return True
+
+
 def init_database():
     """Brings the database to the current schema (ophir_cards/migrations), then makes sure the
     data that follows the code -- games, their providers and defaults, every account's default
     lists -- is there. Runs at import, in every process that loads the app."""
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    adopt_legacy_database()
     connection = sqlite3.connect(DB_PATH)
     connection.execute("PRAGMA busy_timeout = 10000")
     try:

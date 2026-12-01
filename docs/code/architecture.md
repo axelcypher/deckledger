@@ -11,7 +11,7 @@ browser (templates/index.html + static/js, service worker)
 gunicorn app:app (2 workers x 4 threads, port 8080)
    |  ophir_cards package: one Flask app, routes from every module
    v
-SQLite  <DATA>/deckledger.db (WAL)  +  cache folders next to it
+SQLite  <DATA>/ophir-cards.db (WAL)  +  cache folders next to it
    ^
    |  background loops started by docker-entrypoint.sh
 catalog_sync.py --if-needed       at start, then every 6 h (with --max-age-hours $CATALOG_REFRESH_HOURS)
@@ -63,10 +63,10 @@ Nothing outside `ophir_cards/games/` branches on a game's id for its rules: modu
 
 ## Where state lives
 
-All state is in the directory of `DATABASE_PATH` (`/data` in the container, the `deckledger_data` volume):
+All state is in the directory of `DATABASE_PATH` (`/data` in the container, the `ophir_cards_data` volume of the example compose file):
 
-- `deckledger.db` - the SQLite database. Table groups: users, settings (`user_settings`, `app_settings`), catalogue (`games`, `sets`, `card_identities`, `printings`, `variants`, `catalog_providers`, `catalog_metadata`), prices (`marketplace_products`, `price_observations`, `game_price_overrides`), collection and lists (`collection_entries`, `named_watchlists`, `named_watchlist_entries`, `decks`, `deck_cards`, `import_operations`, `applied_requests`), selling (`trade_sheets`, `trade_sheet_cards`, `sheet_backgrounds`, `sheet_posts`, `inbox_items`, `watch_communities`, `community_feeds`, `deals`, `deal_cards`, `deal_events`, `ebay_*`), and `schema_migrations`.
-- `deckledger.db.before-migration-NNNN` - copies taken before a migration (two kept).
+- `ophir-cards.db` - the SQLite database (`deckledger.db` until December 2026, renamed at start-up). Table groups: users, settings (`user_settings`, `app_settings`), catalogue (`games`, `sets`, `card_identities`, `printings`, `variants`, `catalog_providers`, `catalog_metadata`), prices (`marketplace_products`, `price_observations`, `game_price_overrides`), collection and lists (`collection_entries`, `named_watchlists`, `named_watchlist_entries`, `decks`, `deck_cards`, `import_operations`, `applied_requests`), selling (`trade_sheets`, `trade_sheet_cards`, `sheet_backgrounds`, `sheet_posts`, `inbox_items`, `watch_communities`, `community_feeds`, `deals`, `deal_cards`, `deal_events`, `ebay_*`), and `schema_migrations`.
+- `ophir-cards.db.before-migration-NNNN` - copies taken before a migration (two kept).
 - Caches and uploads: `card-images/`, `card-image-sources/`, `card-image-locks/`, `card-images-trimmed/`, `card-thumbnails/`, `card-foil-masks/`, `ravensburger-catalog/`, `ravensburger-foil-assets/`, `price-cache/yuyutei/`, `sheet-renders/` (all rebuildable), and `card-backs/`, `sheet-backgrounds/`, `ebay-photos/` (uploads, not rebuildable).
 - `PUBLIC_DIR` (`public/`, read-only in the container): set visuals, card backs and foil assets that ship with or are added to the deployment.
 - In the browser: the service worker's caches, an IndexedDB outbox for queued quantity changes, and the per-account offline copy (see [frontend.md](frontend.md)).

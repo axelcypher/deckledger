@@ -15,7 +15,7 @@
 Imports nothing from the package; safe to import from anywhere.
 
 - `ROOT` - repository root (templates/, static/, providers/, sync scripts).
-- `DB_PATH` - env `DATABASE_PATH`, default `<ROOT>/deckledger.db` (Dockerfile sets `/data/deckledger.db`). The data directory is the directory of this file; every writable directory below is a sibling of the database file, so one volume holds all state.
+- `DB_PATH` - env `DATABASE_PATH`, default `<ROOT>/ophir-cards.db` (Dockerfile sets `/data/ophir-cards.db`). `LEGACY_DB_NAME` (`deckledger.db`) is the name until December 2026: `schema.adopt_legacy_database()` renames such a file in the same folder, with `-wal`/`-shm` and pre-migration copies, before `init_database()` opens the configured one, unless that already exists. The data directory is the directory of this file; every writable directory below is a sibling of the database file, so one volume holds all state.
 
 | Constant | Directory next to the database |
 | --- | --- |

@@ -136,6 +136,36 @@ def test_the_app_starts_on_an_upgraded_database(first_release, monkeypatch):
         connection.close()
 
 
+def test_start_up_takes_over_the_database_under_its_old_name(first_release, monkeypatch):
+    """deckledger.db (the name until December 2026) becomes the configured file, with its log and
+    pre-migration copies, and keeps its data."""
+    legacy = first_release.with_name("deckledger.db")
+    first_release.rename(legacy)
+    legacy.with_name("deckledger.db-wal").write_bytes(b"")
+    legacy.with_name("deckledger.db.before-migration-0003").write_bytes(b"copy")
+    target = first_release.with_name("ophir-cards.db")
+    assert ophir_cards.schema.adopt_legacy_database(target) is True
+    assert not list(target.parent.glob("deckledger.db*"))
+    assert target.with_name("ophir-cards.db-wal").exists()
+    assert target.with_name("ophir-cards.db.before-migration-0003").read_bytes() == b"copy"
+    # start-up itself goes through the same step and then opens the renamed file
+    monkeypatch.setattr(ophir_cards.schema, "DB_PATH", str(target))
+    ophir_cards.schema.init_database()
+    connection = connect(target)
+    try:
+        assert connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+    finally:
+        connection.close()
+
+
+def test_an_existing_database_under_the_new_name_wins(tmp_path):
+    """Both files there: nothing is renamed, the old one stays untouched."""
+    (tmp_path / "ophir-cards.db").write_bytes(b"new")
+    (tmp_path / "deckledger.db").write_bytes(b"old")
+    assert ophir_cards.schema.adopt_legacy_database(tmp_path / "ophir-cards.db") is False
+    assert (tmp_path / "deckledger.db").read_bytes() == b"old"
+
+
 def test_start_up_switches_the_database_to_wal(first_release, monkeypatch):
     """The web app's connections no longer ask for WAL themselves: start-up sets it once, in the
     file, for every connection that follows."""

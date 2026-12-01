@@ -12,7 +12,7 @@ COPY . .
 RUN mkdir -p /data
 RUN chmod +x /app/docker-entrypoint.sh
 
-ENV DATABASE_PATH=/data/deckledger.db
+ENV DATABASE_PATH=/data/ophir-cards.db
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

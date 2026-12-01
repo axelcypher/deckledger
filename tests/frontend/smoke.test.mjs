@@ -20,7 +20,7 @@ describe('app in the browser', { skip }, () => {
   before(async () => {
     server = await startServer();
     page = await startBrowser();
-    await page.login(server.base, 'demo', 'deckledger');
+    await page.login(server.base, 'demo', 'demo-pass');
     await page.evaluate(`(setActiveGame('vcard'),1)`);
     await page.route('dashboard');
   });
@@ -485,7 +485,7 @@ describe('app in the browser', { skip }, () => {
     assert.ok(info.files >= 20, `only ${info.files} files saved`);
     await page.waitFor(`document.querySelector('#offline-save-body')?.innerText.includes('1 Karte gespeichert')`);
     // Without the service worker's own caches, only what was saved on purpose is left.
-    await page.evaluate(`caches.keys().then(keys=>Promise.all(keys.filter(key=>!key.startsWith('deckledger-offline')).map(key=>caches.delete(key))))`);
+    await page.evaluate(`caches.keys().then(keys=>Promise.all(keys.filter(key=>!key.startsWith('ophir-cards-offline')).map(key=>caches.delete(key))))`);
     await page.offline(true);
     try {
       await page.route('collection');
@@ -509,10 +509,29 @@ describe('app in the browser', { skip }, () => {
     noProblems();
   });
 
+  test('the outbox and the offline save under the old name (DeckLedger) are taken over once', async () => {
+    // What an older version left in the browser: one unsent change and a saved file.
+    await page.evaluate(`new Promise((resolve,reject)=>{const req=indexedDB.open('deckledger-offline',1);req.onupgradeneeded=()=>req.result.createObjectStore('outbox',{keyPath:'id',autoIncrement:true});req.onsuccess=()=>{const db=req.result,tx=db.transaction('outbox','readwrite');tx.objectStore('outbox').add({payload:{legacy:true},createdAt:1,userId:-7});tx.oncomplete=()=>{db.close();resolve(1)};tx.onerror=()=>reject(tx.error)};req.onerror=()=>reject(req.error)})`);
+    await page.evaluate(`caches.open('deckledger-offline-v1').then(cache=>cache.put(OFFLINE_SAVE_MARKER,new Response(JSON.stringify({userId:-7,cards:2}))))`);
+    await page.evaluate(`(legacyOutboxAdopted=null,legacySaveAdopted=null,1)`);
+    const queued = await page.evaluate(`listOfflineMutations().then(items=>items.filter(item=>item.userId===-7).map(item=>item.payload))`);
+    assert.deepEqual(queued, [{ legacy: true }]);
+    assert.equal((await page.evaluate(`offlineSaveInfo()`)).cards, 2);
+    assert.equal(await page.evaluate(`caches.has('deckledger-offline-v1')`), false);
+    assert.equal(await page.evaluate(`indexedDB.databases().then(list=>list.some(db=>db.name==='deckledger-offline'))`), false);
+    // A second pass copies nothing twice.
+    await page.evaluate(`(legacyOutboxAdopted=null,1)`);
+    assert.equal(await page.evaluate(`listOfflineMutations().then(items=>items.filter(item=>item.userId===-7).length)`), 1);
+    // Tidy up: the change belongs to no account here and must not be sent.
+    await page.evaluate(`listOfflineMutations().then(items=>Promise.all(items.filter(item=>item.userId===-7).map(item=>removeOfflineMutation(item.id))))`);
+    await page.evaluate(`clearOfflineSave()`);
+    noProblems();
+  });
+
   test('the phone layout renders its tab bar and views', async () => {
     const phone = await startBrowser({ width: 400, height: 860, mobile: true });
     try {
-      await phone.login(server.base, 'demo', 'deckledger');
+      await phone.login(server.base, 'demo', 'demo-pass');
       assert.ok(await phone.evaluate(`getComputedStyle(document.querySelector('#mobile-tabbar')).display!=='none'`));
       for (const route of ['collection', 'watchlist', 'decks', 'sheets', 'dashboard']) await phone.route(route);
       assert.deepEqual(phone.problems, []);
