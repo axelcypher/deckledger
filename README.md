@@ -58,7 +58,7 @@ The first start creates the database in the `ophir_cards_data` volume and import
 | Setting | Where | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `SECRET_KEY` | env | Signs the session cookies. The container refuses to start without its own key; only `python app.py` falls back to a public development key | none | yes |
-| `DATABASE_PATH` | env | SQLite file; every cache (card images, thumbnails, sheet renders, uploaded backgrounds, card backs, eBay photos) lives in folders next to it | `deckledger.db` in the repo root; `/data/deckledger.db` in the image | no |
+| `DATABASE_PATH` | env | SQLite file; every cache (card images, thumbnails, sheet renders, uploaded backgrounds, card backs, eBay photos) lives in folders next to it | `ophir-cards.db` in the repo root; `/data/ophir-cards.db` in the image | no |
 | `PUBLIC_DIR` | env | Folder with set visuals, card backs and foil assets | `public/` in the repo root | no |
 | `TRUST_PROXY_HEADERS` | env | `true`, `1` or `yes`: honour `X-Forwarded-For` / `-Proto` / `-Host` / `-Prefix` | off | behind a TLS-terminating proxy |
 | `OAUTH_CONFIG_PATH` | env | SSO config file that replaces the Admin UI settings | `/config/oauth.json` | no |
