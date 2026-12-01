@@ -158,6 +158,14 @@ def test_start_up_takes_over_the_database_under_its_old_name(first_release, monk
         connection.close()
 
 
+def test_an_empty_file_under_the_new_name_does_not_hide_the_old_database(tmp_path):
+    """A script that connected first leaves a 0-byte file; the real database still moves in."""
+    (tmp_path / "ophir-cards.db").write_bytes(b"")
+    (tmp_path / "deckledger.db").write_bytes(b"old")
+    assert ophir_cards.schema.adopt_legacy_database(tmp_path / "ophir-cards.db") is True
+    assert (tmp_path / "ophir-cards.db").read_bytes() == b"old"
+
+
 def test_an_existing_database_under_the_new_name_wins(tmp_path):
     """Both files there: nothing is renamed, the old one stays untouched."""
     (tmp_path / "ophir-cards.db").write_bytes(b"new")

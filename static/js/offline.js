@@ -25,6 +25,8 @@ const idbResult=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(re
 // Entries copied over carry the id they had in the old outbox (legacyId), so a copy that was
 // interrupted before the old outbox was deleted is not copied -- and later sent -- twice.
 async function adoptLegacyOutbox(){
+  // Where the browser can list its databases, a missing old outbox is not created just to look.
+  if(indexedDB.databases&&!(await indexedDB.databases()).some(db=>db.name===LEGACY_OFFLINE_DB_NAME))return;
   const legacy=await new Promise((resolve,reject)=>{
     let created=false;
     const req=indexedDB.open(LEGACY_OFFLINE_DB_NAME);
@@ -32,17 +34,24 @@ async function adoptLegacyOutbox(){
     req.onsuccess=()=>resolve({db:req.result,created});
     req.onerror=()=>reject(req.error);
   });
-  let items=[];
   try{
-    if(!legacy.created&&legacy.db.objectStoreNames.contains(OFFLINE_STORE))items=await idbResult(legacy.db.transaction(OFFLINE_STORE,'readonly').objectStore(OFFLINE_STORE).getAll());
+    const hasStore=!legacy.created&&legacy.db.objectStoreNames.contains(OFFLINE_STORE);
+    const items=hasStore?await idbResult(legacy.db.transaction(OFFLINE_STORE,'readonly').objectStore(OFFLINE_STORE).getAll()):[];
+    if(items.length){
+      const db=await openOutboxDb();
+      const tx=db.transaction(OFFLINE_STORE,'readwrite'),store=tx.objectStore(OFFLINE_STORE);
+      const copied=new Set((await idbResult(store.getAll())).map(item=>item.legacyId).filter(id=>id!=null));
+      for(const {id,payload,createdAt,userId} of items)if(!copied.has(id))store.add({payload,createdAt,userId,legacyId:id});
+      await idbDone(tx);
+      // Emptied right away, not left to deleteDatabase: a tab of the old version still open keeps
+      // that waiting, and a later load would copy the same entries again. A change that does get
+      // sent twice anyway (an old tab flushing its own copy) carries the same request_id, which
+      // the server applies only once.
+      const clear=legacy.db.transaction(OFFLINE_STORE,'readwrite');
+      clear.objectStore(OFFLINE_STORE).clear();
+      await idbDone(clear);
+    }
   }finally{legacy.db.close()}
-  if(items.length){
-    const db=await openOutboxDb();
-    const tx=db.transaction(OFFLINE_STORE,'readwrite'),store=tx.objectStore(OFFLINE_STORE);
-    const copied=new Set((await idbResult(store.getAll())).map(item=>item.legacyId).filter(id=>id!=null));
-    for(const {id,payload,createdAt,userId} of items)if(!copied.has(id))store.add({payload,createdAt,userId,legacyId:id});
-    await idbDone(tx);
-  }
   indexedDB.deleteDatabase(LEGACY_OFFLINE_DB_NAME);
 }
 async function openOfflineDb(){

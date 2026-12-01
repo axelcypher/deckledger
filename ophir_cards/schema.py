@@ -123,11 +123,15 @@ def adopt_legacy_database(path=None):
     in the entrypoint's single `import app`, so nothing has either file open."""
     target = Path(path or DB_PATH)
     legacy = target.with_name(LEGACY_DB_NAME)
-    if target.name == LEGACY_DB_NAME or target.exists() or not legacy.exists():
+    # An empty file under the new name (a script that connected before the app had started) does
+    # not count as a database: it would otherwise hide the real one for good.
+    taken = target.exists() and (target.stat().st_size > 0 or target.with_name(target.name + "-wal").exists())
+    if target.name == LEGACY_DB_NAME or taken or not legacy.exists():
         return False
-    # The -wal file can hold committed changes not yet in the main file: it moves with it, first,
-    # so a database never appears under the new name without its log.
-    for suffix in ("-wal", "-shm"):
+    # The -wal file can hold committed changes not yet in the main file (a -journal file the
+    # rollback of an interrupted write): they move with it, first, so a database never appears
+    # under the new name without its log.
+    for suffix in ("-wal", "-shm", "-journal"):
         if legacy.with_name(legacy.name + suffix).exists():
             os.replace(legacy.with_name(legacy.name + suffix), target.with_name(target.name + suffix))
     for copy in legacy.parent.glob(f"{legacy.name}.before-migration-[0-9][0-9][0-9][0-9]"):
