@@ -137,17 +137,17 @@ jobs:
     if: >-
       ${{
         github.event_name != 'pull_request' &&
-        vars.DECKLEDGER_DEPLOY_REPOSITORY != '' &&
+        vars.OPHIR_CARDS_DEPLOY_REPOSITORY != '' &&
         (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/v'))
       }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
-      TARGET_REPOSITORY: ${{ vars.DECKLEDGER_DEPLOY_REPOSITORY }}
-      TARGET_BRANCH: ${{ vars.DECKLEDGER_DEPLOY_BRANCH || 'main' }}
-      TARGET_ENV_FILE: ${{ vars.DECKLEDGER_DEPLOY_ENV_FILE || '.env' }}
-      TARGET_IMAGE_KEY: ${{ vars.DECKLEDGER_DEPLOY_IMAGE_KEY || 'DECKLEDGER_IMAGE_VERSION' }}
+      TARGET_REPOSITORY: ${{ vars.OPHIR_CARDS_DEPLOY_REPOSITORY }}
+      TARGET_BRANCH: ${{ vars.OPHIR_CARDS_DEPLOY_BRANCH || 'main' }}
+      TARGET_ENV_FILE: ${{ vars.OPHIR_CARDS_DEPLOY_ENV_FILE || '.env' }}
+      TARGET_IMAGE_KEY: ${{ vars.OPHIR_CARDS_DEPLOY_IMAGE_KEY || 'OPHIR_CARDS_IMAGE_VERSION' }}
       IMAGE_TAG: ${{ needs.build.outputs.published_tag }}
 
     steps:
@@ -156,7 +156,7 @@ jobs:
         with:
           repository: ${{ env.TARGET_REPOSITORY }}
           ref: ${{ env.TARGET_BRANCH }}
-          token: ${{ secrets.DECKLEDGER_DEPLOY_TOKEN }}
+          token: ${{ secrets.OPHIR_CARDS_DEPLOY_TOKEN }}
           path: deployment-repository
 
       - name: Update Ophir Cards image in environment file

@@ -68,14 +68,14 @@ _index_cache: dict[str, dict] = {}
 
 
 def _cache_dir() -> Path:
-    db_path = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "deckledger.db"))
+    db_path = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "ophir-cards.db"))
     path = Path(os.path.dirname(db_path)) / "ravensburger-catalog"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def _asset_cache_dir() -> Path:
-    db_path = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "deckledger.db"))
+    db_path = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "ophir-cards.db"))
     path = Path(os.path.dirname(db_path)) / "ravensburger-foil-assets"
     path.mkdir(parents=True, exist_ok=True)
     return path

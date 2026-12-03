@@ -1,8 +1,8 @@
 # Ophir Cards
 
-Self-hosted, multi-user collection manager for trading card games: Disney Lorcana, One Piece, hololive OCG and VCard TCG. It keeps the catalogue, each account's collection, watchlists and decks, and the selling side (trade and sale sheets, deals, eBay) in one Flask app with an SQLite database, shipped as a single container image (`ghcr.io/axelcypher/deckledger`). In use.
+Self-hosted, multi-user collection manager for trading card games: Disney Lorcana, One Piece, hololive OCG and VCard TCG. It keeps the catalogue, each account's collection, watchlists and decks, and the selling side (trade and sale sheets, deals, eBay) in one Flask app with an SQLite database, shipped as a single container image (`ghcr.io/axelcypher/ophir-cards`). In use.
 
-Ophir Cards is the trading-card part of the Ophir series and was called DeckLedger until November 2026. The repository, the container image, the database file (`deckledger.db`), the Docker volume (`deckledger_data`), the browser's offline storage and the GitHub deployment variables still carry the old name, so existing installations keep their data.
+Ophir Cards is the trading-card part of the Ophir series and was called DeckLedger until November 2026; the repository, image, database file and Docker volume followed in December 2026. An existing installation keeps its data: the app renames a `deckledger.db` it finds next to the configured database on start-up, and moves the browser's outbox and offline save to the new names on the first visit. Only the Docker volume of the example compose file has to be moved by hand (see [Upgrading from DeckLedger](#upgrading-from-deckledger)).
 
 ## Features
 
@@ -33,8 +33,8 @@ Ophir Cards is the trading-card part of the Ophir series and was called DeckLedg
 1. Clone the repository:
 
     ```bash
-    git clone https://github.com/axelcypher/deckledger.git
-    cd deckledger
+    git clone https://github.com/axelcypher/ophir-cards.git
+    cd ophir-cards
     ```
 
 2. Set a strong `SECRET_KEY` in the environment or in a `.env` file next to `compose.yaml`. The container does not start without one:
@@ -51,14 +51,14 @@ Ophir Cards is the trading-card part of the Ophir series and was called DeckLedg
 
 4. Open <http://localhost:18081> and sign in as `admin` / `admin`. Change that password under **Admin → Benutzer** right away and create the other accounts there.
 
-The first start creates the database in the `deckledger_data` volume and imports the catalogues in the background; the app serves while that runs. There is no synthetic seed: no demo account, cards, collections or prices. A database that still has the old `demo` / `deckledger` account gets it locked.
+The first start creates the database in the `ophir_cards_data` volume and imports the catalogues in the background; the app serves while that runs. There is no synthetic seed: no demo account, cards, collections or prices. A database that still has the old `demo` / `deckledger` account gets it locked.
 
 ## Configuration
 
 | Setting | Where | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `SECRET_KEY` | env | Signs the session cookies. The container refuses to start without its own key; only `python app.py` falls back to a public development key | none | yes |
-| `DATABASE_PATH` | env | SQLite file; every cache (card images, thumbnails, sheet renders, uploaded backgrounds, card backs, eBay photos) lives in folders next to it | `deckledger.db` in the repo root; `/data/deckledger.db` in the image | no |
+| `DATABASE_PATH` | env | SQLite file; every cache (card images, thumbnails, sheet renders, uploaded backgrounds, card backs, eBay photos) lives in folders next to it | `ophir-cards.db` in the repo root; `/data/ophir-cards.db` in the image | no |
 | `PUBLIC_DIR` | env | Folder with set visuals, card backs and foil assets | `public/` in the repo root | no |
 | `TRUST_PROXY_HEADERS` | env | `true`, `1` or `yes`: honour `X-Forwarded-For` / `-Proto` / `-Host` / `-Prefix` | off | behind a TLS-terminating proxy |
 | `OAUTH_CONFIG_PATH` | env | SSO config file that replaces the Admin UI settings | `/config/oauth.json` | no |
@@ -110,7 +110,7 @@ Ophir Cards can sign users in through one external OAuth2/OIDC identity provider
     services:
       ophir_cards:
         volumes:
-          - deckledger_data:/data
+          - ophir_cards_data:/data
           - ./public:/app/public:ro
           - ./oauth.json:/config/oauth.json:ro
     ```
@@ -184,7 +184,20 @@ docker compose stop
 docker compose down
 ```
 
-`docker compose down` keeps the `deckledger_data` volume; it holds the database and every cache, so it is what to back up. `GET /health` answers with the database name, `schema_version` and `schema_expected`. Before an existing database is migrated, a copy is written next to it (`deckledger.db.before-migration-NNNN`, the two newest kept); a database written by a newer version than the running image is refused at start-up.
+`docker compose down` keeps the `ophir_cards_data` volume; it holds the database and every cache, so it is what to back up. `GET /health` answers with the database name, `schema_version` and `schema_expected`. Before an existing database is migrated, a copy is written next to it (`ophir-cards.db.before-migration-NNNN`, the two newest kept); a database written by a newer version than the running image is refused at start-up.
+
+### Upgrading from DeckLedger
+
+The example compose file used the volume `deckledger_data` and `DATABASE_PATH=/data/deckledger.db`. Copy the volume once, with the old container stopped, then start the new one; it renames `deckledger.db` (with its `-wal` file and pre-migration copies) to `ophir-cards.db` by itself:
+
+```bash
+docker compose down
+docker volume create ophir-cards_ophir_cards_data
+docker run --rm -v deckledger_deckledger_data:/from -v ophir-cards_ophir_cards_data:/to alpine cp -a /from/. /to/
+docker compose up -d
+```
+
+The volume names carry the compose project name (here the folder names `deckledger` and `ophir-cards`); `docker volume ls` shows the real ones. A setup that sets `DATABASE_PATH` itself only needs it pointed at `ophir-cards.db` in the same folder.
 
 ## Development
 
@@ -195,7 +208,7 @@ pip install -r requirements-dev.txt
 python app.py
 ```
 
-`python app.py` starts Flask's debug server on port 8080 with `deckledger.db` in the repo root; `python catalog_sync.py --provider <id>` imports one game's catalogue into it.
+`python app.py` starts Flask's debug server on port 8080 with `ophir-cards.db` in the repo root; `python catalog_sync.py --provider <id>` imports one game's catalogue into it.
 
 - Code layout: `app.py` is only the entry point; the application is the `ophir_cards` package, the job scripts, sheet renderer and providers sit next to it. Module docs: [docs/code/](docs/code/architecture.md).
 - Schema changes: add `ophir_cards/migrations/mNNNN_<what>.py` with `NAME` and `apply(connection, context)` and list it in `MIGRATIONS`. A released migration is never edited; nothing else creates or alters tables (a test enforces it).
@@ -205,19 +218,19 @@ python app.py
 
 ## Release
 
-[.github/workflows/container-image.yml](.github/workflows/container-image.yml) runs on every push to `main`, on `v*` tags, on pull requests and by hand. It runs both test suites, then builds the image and, except for pull requests, pushes it to `ghcr.io/axelcypher/deckledger` with the tags `main`, `latest`, `sha-<commit>` and, for a `v*` tag, the semver tags, and attests it. There is no version number in the code; images are identified by their `sha-<commit>` tag.
+[.github/workflows/container-image.yml](.github/workflows/container-image.yml) runs on every push to `main`, on `v*` tags, on pull requests and by hand. It runs both test suites, then builds the image and, except for pull requests, pushes it to `ghcr.io/axelcypher/ophir-cards` with the tags `main`, `latest`, `sha-<commit>` and, for a `v*` tag, the semver tags, and attests it. There is no version number in the code; images are identified by their `sha-<commit>` tag.
 
-After a published build from `main` or a `v*` tag, the job `update-deployment-repository` writes that tag into an env file of another repository. It stays off until the repository variable `DECKLEDGER_DEPLOY_REPOSITORY` is set:
+After a published build from `main` or a `v*` tag, the job `update-deployment-repository` writes that tag into an env file of another repository. It stays off until the repository variable `OPHIR_CARDS_DEPLOY_REPOSITORY` is set:
 
 | Variable / secret | Description | Default |
 | --- | --- | --- |
-| `DECKLEDGER_DEPLOY_REPOSITORY` | Target repository, `owner/repository` | none (job disabled) |
-| `DECKLEDGER_DEPLOY_BRANCH` | Branch to commit to | `main` |
-| `DECKLEDGER_DEPLOY_ENV_FILE` | Env file in the target repository | `.env` |
-| `DECKLEDGER_DEPLOY_IMAGE_KEY` | Variable that receives the tag | `DECKLEDGER_IMAGE_VERSION` |
-| `DECKLEDGER_DEPLOY_TOKEN` (secret) | Fine-grained token with read/write access to the target's contents | none |
+| `OPHIR_CARDS_DEPLOY_REPOSITORY` | Target repository, `owner/repository` | none (job disabled) |
+| `OPHIR_CARDS_DEPLOY_BRANCH` | Branch to commit to | `main` |
+| `OPHIR_CARDS_DEPLOY_ENV_FILE` | Env file in the target repository | `.env` |
+| `OPHIR_CARDS_DEPLOY_IMAGE_KEY` | Variable that receives the tag | `OPHIR_CARDS_IMAGE_VERSION` |
+| `OPHIR_CARDS_DEPLOY_TOKEN` (secret) | Fine-grained token with read/write access to the target's contents | none |
 
 ## Documentation
 
 - Module docs for agents: [docs/code/](docs/code/architecture.md)
-- Detailed docs: vault note `homelab-docs/projects/deckledger.md`
+- Detailed docs: vault note `homelab-docs/projects/ophir-cards.md`

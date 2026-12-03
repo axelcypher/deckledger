@@ -26,7 +26,7 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 
-DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "deckledger.db"))
+DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "ophir-cards.db"))
 LOCK_PATH = os.path.join(os.path.dirname(DB_PATH), "price-sync.lock")
 CARDMARKET_BASE = "https://downloads.s3.cardmarket.com/productCatalog"
 PROVIDER_ID = "cardmarket"

@@ -17,7 +17,7 @@ describe('app served under a path', { skip }, () => {
   before(async () => {
     server = await startServer({ basePath: BASE_PATH });
     page = await startBrowser();
-    await page.login(server.base, 'demo', 'deckledger');
+    await page.login(server.base, 'demo', 'demo-pass');
   });
   after(async () => { await page?.close(); server?.stop(); });
 

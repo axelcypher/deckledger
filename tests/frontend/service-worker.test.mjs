@@ -132,10 +132,20 @@ describe('API answers', () => {
   });
 
   test('what was saved for offline use is used when nothing else is kept', async () => {
-    await (await worker.cache('deckledger-offline-v1')).put('/api/collection?game_id=vcard', json({ cards: ['saved'] }));
+    await (await worker.cache('ophir-cards-offline-v1')).put('/api/collection?game_id=vcard', json({ cards: ['saved'] }));
     const response = await worker.get('/api/collection?game_id=vcard');
     assert.deepEqual(await response.json(), { cards: ['saved'] });
     assert.equal(response.headers.get('X-Ophir-Stale'), '1');
+  });
+
+  test('a save under the old name (DeckLedger) is read until the page has moved it', async () => {
+    await (await worker.cache('deckledger-offline-v1')).put('/api/collection?game_id=vcard', json({ cards: ['old save'] }));
+    assert.deepEqual(await (await worker.get('/api/collection?game_id=vcard')).json(), { cards: ['old save'] });
+  });
+
+  test('the old save is not created by looking for it', async () => {
+    await worker.get('/api/collection?game_id=vcard').catch(() => {});
+    assert.ok(!worker.stores.has('deckledger-offline-v1'));
   });
 
   test('only the newest answers are kept', async () => {
@@ -163,13 +173,13 @@ describe('card images', () => {
   });
 
   test('come from the offline save without asking the network', async () => {
-    await (await worker.cache('deckledger-offline-v1')).put('/art/v1.svg?v=5&size=thumb', image());
+    await (await worker.cache('ophir-cards-offline-v1')).put('/art/v1.svg?v=5&size=thumb', image());
     assert.equal(await (await worker.get('/art/v1.svg?v=5&size=thumb')).text(), 'image-bytes');
     assert.equal(worker.network.calls.length, 0);
   });
 
   test('the full-size image falls back to the saved thumbnail when the server is away', async () => {
-    await (await worker.cache('deckledger-offline-v1')).put('/art/v1.svg?v=5&size=thumb', image());
+    await (await worker.cache('ophir-cards-offline-v1')).put('/art/v1.svg?v=5&size=thumb', image());
     assert.equal(await (await worker.get('/art/v1.svg?v=5')).text(), 'image-bytes');
     // ... and without a thumbnail either, the image simply fails to load.
     assert.equal((await worker.get('/art/other.svg?v=5')).type, 'error');
@@ -221,9 +231,9 @@ describe('static files and the page', () => {
 
 describe('updates', () => {
   test('caches of an older worker are removed, the offline save is not', async () => {
-    for (const name of ['ophir-cards-shell-v1', 'ophir-cards-api-v2', 'ophir-shell-v2', 'ophir-api-v2', 'deckledger-shell-v2', 'deckledger-api-v2', 'deckledger-images-v2', 'deckledger-offline-v1']) await worker.cache(name);
+    for (const name of ['ophir-cards-shell-v1', 'ophir-cards-api-v2', 'ophir-shell-v2', 'ophir-api-v2', 'deckledger-shell-v2', 'deckledger-api-v2', 'deckledger-images-v2', 'deckledger-offline-v1', 'ophir-cards-offline-v1']) await worker.cache(name);
     await worker.lifecycle('activate');
-    assert.deepEqual([...worker.stores.keys()].sort(), ['deckledger-offline-v1', 'ophir-cards-api-v2']);
+    assert.deepEqual([...worker.stores.keys()].sort(), ['deckledger-offline-v1', 'ophir-cards-api-v2', 'ophir-cards-offline-v1']);
   });
 
   test('caches of other apps on the same host are left alone', async () => {

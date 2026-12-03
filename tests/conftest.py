@@ -34,7 +34,7 @@ os.environ.pop("SECRET_KEY", None)
 import ophir_cards  # noqa: E402
 import catalog_sync  # noqa: E402
 
-DEMO = ("demo", "deckledger")
+DEMO = ("demo", "demo-pass")
 ADMIN = ("admin", "admin")
 
 
@@ -46,7 +46,7 @@ def add_users():
     connection.execute("PRAGMA foreign_keys=OFF")
     connection.execute("DELETE FROM users")
     connection.executemany("INSERT INTO users(id, username, display_name, password_hash, role, created_at) VALUES(?,?,?,?,?,'2026-01-01T00:00:00+00:00')", [
-        (1, "demo", "Alex Morgan", generate_password_hash("deckledger"), "user"),
+        (1, "demo", "Alex Morgan", generate_password_hash("demo-pass"), "user"),
         (2, "admin", "Ophir Cards Admin", generate_password_hash("admin"), "admin"),
     ])
     connection.commit()

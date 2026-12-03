@@ -7,7 +7,7 @@ WRITE = json.dumps({"variant_id": EMBER8, "delta": 1})
 
 
 def test_session_cookie_is_samesite_lax(anonymous):
-    response = anonymous.post("/login", data={"username": "demo", "password": "deckledger"})
+    response = anonymous.post("/login", data={"username": "demo", "password": "demo-pass"})
     cookie = response.headers["Set-Cookie"]
     assert "SameSite=Lax" in cookie and "HttpOnly" in cookie
 
