@@ -218,17 +218,25 @@ python app.py
 
 ## Release
 
-[.github/workflows/container-image.yml](.github/workflows/container-image.yml) runs on every push to `main`, on `v*` tags, on pull requests and by hand. It runs both test suites, then builds the image and, except for pull requests, pushes it to `ghcr.io/axelcypher/ophir-cards` with the tags `main`, `latest`, `sha-<commit>` and, for a `v*` tag, the semver tags, and attests it. There is no version number in the code; images are identified by their `sha-<commit>` tag.
+[.github/workflows/ci.yml](.github/workflows/ci.yml) calls the container workflow of [axelcypher/ci-workflows](https://github.com/axelcypher/ci-workflows) (`container.yml`):
 
-After a published build from `main` or a `v*` tag, the job `update-deployment-repository` writes that tag into an env file of another repository. It stays off until the repository variable `OPHIR_CARDS_DEPLOY_REPOSITORY` is set:
+| Event | What happens |
+| --- | --- |
+| Pull request against `dev` or `main` | both test suites (pytest, frontend tests in headless Chrome), hadolint, test build; nothing is published |
+| Push to `dev` | image `ghcr.io/<owner>/<repository>:dev` and `:sha-<short>` |
+| Push to `main` with a new version in `VERSION` | image `:X.Y.Z`, `:vX.Y.Z`, `:latest`, tag and GitHub release `vX.Y.Z`, then a pull request in the deployment repository (below) |
+| Push to `main` without a new version | tests only |
+
+Feature pull requests go to `dev`; `main` only takes pull requests from `dev`, and a merge with a raised `VERSION` is a release.
+
+The deployment pull request writes the release tag into an env file of another repository. It stays off until the repository variable `OPHIR_CARDS_DEPLOY_REPOSITORY` is set:
 
 | Variable / secret | Description | Default |
 | --- | --- | --- |
-| `OPHIR_CARDS_DEPLOY_REPOSITORY` | Target repository, `owner/repository` | none (job disabled) |
-| `OPHIR_CARDS_DEPLOY_BRANCH` | Branch to commit to | `main` |
+| `OPHIR_CARDS_DEPLOY_REPOSITORY` | Target repository, `owner/repository` | none (no deployment) |
 | `OPHIR_CARDS_DEPLOY_ENV_FILE` | Env file in the target repository | `.env` |
 | `OPHIR_CARDS_DEPLOY_IMAGE_KEY` | Variable that receives the tag | `OPHIR_CARDS_IMAGE_VERSION` |
-| `OPHIR_CARDS_DEPLOY_TOKEN` (secret) | Fine-grained token with read/write access to the target's contents | none |
+| `DEPLOY_TOKEN` (secret) | Fine-grained token with read/write access to the target's contents and pull requests | none |
 
 ## Documentation
 
